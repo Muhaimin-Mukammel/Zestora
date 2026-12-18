@@ -1,5 +1,5 @@
 
-# E-commerse Website name : Zestora
+# Zestora - An E-commerce website Backend
 
 # file structure : 
 ```
