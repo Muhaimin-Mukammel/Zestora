@@ -48,6 +48,11 @@ public class Cart {
         this.totalValue = BigDecimal.ZERO;
     }
 
+    public void recalculateTotalValue(){
+        for(CartItem cartItem : cartItems){
+            totalValue = totalValue.add((cartItem.getProduct().getProductPrice()).multiply(BigDecimal.valueOf(cartItem.getQuantity() )));
+        }
+    }
     public CartStatus getStatus() {
         return status;
     }

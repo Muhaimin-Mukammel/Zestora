@@ -8,8 +8,8 @@ import java.time.Instant;
 import java.util.UUID;
 
 public record GetTransactionResponse(
-        Long transaction_id,
-        UUID order_id,
+        Long transactionId,
+        UUID orderId,
         TransactionMethod method,
         BigDecimal amount,
         TransactionStatus status,

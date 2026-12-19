@@ -123,7 +123,7 @@ public class OrderServiceImpl implements OrderService {
                     "Order is " + order.getStatus() + " and cannot be modified");
         }
 
-        OrderItem orderitem = order.getOrderItems().stream().filter(i -> i.getProductId().equals(product_id)).findFirst()
+        OrderItem orderitem = order.getOrderItems().stream().filter(i -> i.getProductId().equals(product_id)).findFirst() // Finds the first product which matches the productId, returns null if no matching product found.
                 .orElse(null);
 
         if(orderitem != null){
