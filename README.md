@@ -6,15 +6,6 @@
 E-commerse/
 ├── .mvn/
 │   └── wrapper/
-├── admin-mode/
-│   ├── src/
-│   │   ├── main/
-│   │   │   ├── java/
-│   │   │   └── resources/
-│   │   └── test/
-|   |── .dockerignore
-│   ├── Dockerfile
-│   └── pom.xml
 ├── auth-service/
 │   ├── src/
 │   │   ├── main/
