@@ -1,6 +1,6 @@
 package com.auth.authservice.controller;
 
-import com.auth.authservice.dto.AuthResponse;
+import com.auth.authservice.dto.LoginResponse;
 import com.auth.authservice.dto.LoginRequest;
 import com.auth.authservice.dto.RegisterRequest;
 import com.auth.authservice.dto.RegisterResponse;
@@ -28,7 +28,7 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 }

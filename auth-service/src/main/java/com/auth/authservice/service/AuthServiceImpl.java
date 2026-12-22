@@ -1,6 +1,6 @@
 package com.auth.authservice.service;
 
-import com.auth.authservice.dto.AuthResponse;
+import com.auth.authservice.dto.LoginResponse;
 import com.auth.authservice.dto.LoginRequest;
 import com.auth.authservice.dto.RegisterRequest;
 import com.auth.authservice.dto.RegisterResponse;
@@ -28,7 +28,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public AuthResponse login(LoginRequest request) {
+    public LoginResponse login(LoginRequest request) {
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.email(), request.pass())
         );
@@ -38,7 +38,7 @@ public class AuthServiceImpl implements AuthService {
 
         String token = jwtTokenProvider.generateToken(user);
 
-        return new AuthResponse(token, "Bearer", user.getRole().toString(), user.getEmail());
+        return new LoginResponse(token, "Bearer", user.getRole(), user.getEmail());
     }
 
     @Override

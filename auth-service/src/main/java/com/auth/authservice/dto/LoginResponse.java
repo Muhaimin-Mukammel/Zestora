@@ -1,8 +1,10 @@
 package com.auth.authservice.dto;
 
-public record AuthResponse(
+import com.auth.authservice.enums.Role;
+
+public record LoginResponse(
         String accessToken,
         String tokenType,
-        String role,
+        Role role,
         String email
 ){}
