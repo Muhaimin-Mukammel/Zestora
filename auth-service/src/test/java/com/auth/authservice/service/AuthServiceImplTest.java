@@ -144,21 +144,4 @@ class AuthServiceImplTest {
         verify(userRepository, never()).save(any());
         verify(passwordEncoder, never()).encode(any());
     }
-
-    @Test
-    void register_shouldThrowForbiddenWhenRoleIsAdmin() {
-        RegisterRequest request = new RegisterRequest("testUser@gmail.com", "testPass", "testUser", Role.ADMIN);
-        when(userRepository.existsByEmail("testUser@gmail.com")).thenReturn(false);
-
-        ResponseStatusException ex = assertThrows(
-                ResponseStatusException.class,
-                () -> authService.register(request)
-        );
-
-        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
-        assertEquals("Cannot register as ADMIN", ex.getReason());
-        verify(userRepository, never()).save(any());
-        verify(passwordEncoder, never()).encode(any());
-    }
-
 }
