@@ -1,11 +1,10 @@
 package com.auth.authservice.service;
 
-import com.auth.authservice.dto.LoginResponse;
 import com.auth.authservice.dto.LoginRequest;
+import com.auth.authservice.dto.LoginResponse;
 import com.auth.authservice.dto.RegisterRequest;
 import com.auth.authservice.dto.RegisterResponse;
 import com.auth.authservice.entities.User;
-import com.auth.authservice.enums.Role;
 import com.auth.authservice.enums.Status;
 import com.auth.authservice.repository.UserRepository;
 import com.auth.authservice.security.JwtTokenProvider;
@@ -46,10 +45,6 @@ public class AuthServiceImpl implements AuthService {
     public RegisterResponse register(RegisterRequest request) {
         if (userRepository.existsByEmail(request.email())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already registered");
-        }
-
-        if(request.role() == Role.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cannot register as ADMIN");
         }
 
         User user = new User(request.email(), request.username(), passwordEncoder.encode(request.password()), request.role(), Status.ACTIVE);

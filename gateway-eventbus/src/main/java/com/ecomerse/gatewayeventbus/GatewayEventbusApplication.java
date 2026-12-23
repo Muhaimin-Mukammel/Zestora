@@ -10,4 +10,7 @@ public class GatewayEventbusApplication {
         SpringApplication.run(GatewayEventbusApplication.class, args);
     }
 
+    /*
+    Cross-service Communication : ECST ( Event-Carried State Transfer ) with CQRS ( Command Query Responsibility Segregation )
+     */
 }

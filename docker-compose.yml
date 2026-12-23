@@ -14,6 +14,8 @@ services:
       dockerfile: user-mode/Dockerfile
     container_name: user-mode
     expose: [8080]
+    ports:
+      - "127.0.0.1:8081:8080"
     environment:
       DB_URL : jdbc:postgresql://postgres:5432/user_mode_db
       DB_USERNAME : usermode
@@ -29,6 +31,8 @@ services:
       dockerfile: merchant-mode/Dockerfile
     container_name: merchant-mode
     expose: [8080]
+    ports:
+      - "127.0.0.1:8082:8080"
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/merchant_mode_db
       DB_USERNAME: merchantmode
@@ -44,7 +48,7 @@ services:
       dockerfile: gateway-eventbus/Dockerfile
     container_name: gateway-eventbus
     ports:
-      - "8080:8080"
+      - "8084:8080"
     environment:
       REDIS_HOST: redis
       REDIS_PASSWORD: ${REDIS_PASSWORD:?}
@@ -72,7 +76,6 @@ services:
       POSTGRES_DB: master_db
       USER_DB_PASSWORD: ${USER_DB_PASSWORD:?}
       MERCHANT_DB_PASSWORD: ${MERCHANT_DB_PASSWORD:?}
-      ADMIN_DB_PASSWORD: ${ADMIN_DB_PASSWORD:?}
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:?}
     volumes:
       - postgres-data:/var/lib/postgresql/data
@@ -112,6 +115,8 @@ services:
       dockerfile: auth-service/Dockerfile
     container_name: auth-service
     expose: [8080]
+    ports:
+      - "127.0.0.1:8083:8080"
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/auth_db
       DB_USERNAME: auth
