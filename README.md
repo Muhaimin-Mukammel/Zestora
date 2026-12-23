@@ -64,7 +64,8 @@ E-commerse/
 ### Routing : 
 As Zestora is a big Microservice project, for a clean and modular architecture, I used Spring Cloud Framework for the routing and the gateway-eventBus act as the single point of entrence. Spring Cloud Gateway sits in front on port 8080 and has 4 routes : usermode, merchant mode, admin mode, keycloak.
 ### RateLimiting : 
-Rate Limiting is done in Zestora with Token Bucket Algorithm which is implemented through Bucket4j library. In the system, each client IP gets its own bucket with a capacity of 20 tokens that refill at a rate of 20 tokens every minute ( amount is changeable anytime ). If a request can consume one token it is allowed through, otherwise the gateway returns a 429 Too Many Requests response.
+Zestora has a Rate Limiter at the gateway which is implemented using a distributed token-bucket algorithm backed by Redis. A Lua script ensures atomic consume and refill operations. There are two types of policies the mechanism, which allows custom policies for every endpoint and a default policy for the endpoints that does not need/have a custom policy. Resolved policies are cached with Caffeine for fast lookups. When a request exceeds the limit, the gateway returns HTTP 429 along with X-RateLimit-Limit and Retry-After headers.
+> A policy is simply a set of limits packed into a class.
 ### Authentication : 
 Authentication in Zestora is handled by a dedicated auth-service using Spring Security and JWT (jjwt). Users register and log in via the auth endpoints; passwords are stored with BCrypt hashing. On successful login the service issues a short-lived JWT containing the user’s ID, email, username, and role. Protected requests must include this token as Authorization: Bearer …; a filter validates it and sets the security context, and the gateway shares the same JWT secret so it can enforce the token before traffic reaches other services.
 ## 2. Database Schema :
@@ -94,9 +95,13 @@ Explanation :-
 - Product & Inventory: Products belong to a store; each has a one-to-one Inventory tracking onHand, reserved, and available stock. Changes go through domain methods (restock, reserve, confirm, release).
 - Stock Reservation: Temporary holds on inventory for a client/order. Tracks quantity, status (ACTIVE → CONFIRMED/RELEASED/EXPIRED), and expiry. Confirm reduces both reserved & onHand; release/expire only frees reserved.
 
+# Testing :
+## 1. Unit Tests :
+Unit tests are present across the core modules and only cover domain entities and service implementations. Specially stock reservation lifecycle (including optimistic-locking retries) is tested with extra care. All tests follow the Arrange-Act-Assert (AAA) pattern. Dependencies are mocked where needed, the method under test is invoked, and the results or exceptions are verified to ensure expected behavior.
+> More type of tests will be added as the project slowly progress
 ## Codebase Details :
 <div align="center">
-<img width="1628" height="372" alt="image" src="https://github.com/user-attachments/assets/492ca46b-9b25-4db9-9063-8d1f57cd4072" />
+<img width="1548" height="467" alt="image" src="https://github.com/user-attachments/assets/40efb4d2-9b2c-4822-8242-a264b2c9b3ef" />
 </div>
 
 > More is scheduled and will be added as the project slowly progress

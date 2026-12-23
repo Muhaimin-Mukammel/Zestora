@@ -14,11 +14,16 @@ import static java.nio.charset.StandardCharsets.UTF_8;
 
 @Service
 public class RateLimiterService {
+    /*
+     Here, a Lua script is used to implement token-bucket algorithm inside redis.
+     Lua script is used because Lua scripts in Redis execute atomically
+     */
+
     private static final String TOKEN_BUCKET_SCRIPT = """
             local capacity = tonumber(ARGV[1])
             local refill_tokens = tonumber(ARGV[2])
             local refill_period = tonumber(ARGV[3])
-            local ttl = tonumber(ARGV[4])
+            local timeout = tonumber(ARGV[4])
 
             local time = redis.call('TIME')
 
@@ -68,7 +73,7 @@ public class RateLimiterService {
                 tostring(last_refill)
             )
 
-            redis.call('PEXPIRE', KEYS[1], ttl)
+            redis.call('PEXPIRE', KEYS[1], timeout)
 
             return allowed
             """;
