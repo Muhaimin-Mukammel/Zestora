@@ -62,7 +62,7 @@ E-commerse/
 
 ## 1. Routing, RateLimiting, Authentication :
 ### Routing : 
-As Zestora is a big Microservice project, for a clean and modular architecture, I used Spring Cloud Framework for the routing and the gateway-eventBus act as the single point of entrence. Spring Cloud Gateway sits in front on port 8080 and has 4 routes : usermode, merchant mode, admin mode, keycloak.
+As Zestora is a big Microservice project, for a clean and modular architecture, I used Spring Cloud Framework for the routing and the gateway-eventBus act as the single point of entrence. Spring Cloud Gateway sits in front on port 8080 and has 3 routes : usermode, merchant mode, auth-service.
 ### RateLimiting : 
 Zestora has a Rate Limiter at the gateway which is implemented using a distributed token-bucket algorithm backed by Redis. A Lua script ensures atomic consume and refill operations. There are two types of policies the mechanism, which allows custom policies for every endpoint and a default policy for the endpoints that does not need/have a custom policy. Resolved policies are cached with Caffeine for fast lookups. When a request exceeds the limit, the gateway returns HTTP 429 along with X-RateLimit-Limit and Retry-After headers.
 > A policy is simply a set of limits packed into a class.
