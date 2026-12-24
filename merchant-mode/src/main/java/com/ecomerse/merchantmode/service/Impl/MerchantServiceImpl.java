@@ -38,8 +38,11 @@ public class MerchantServiceImpl implements MerchantService {
         }
 
         Merchant newMerchant = new Merchant();
+        newMerchant.setClientId(clientId);
         setMerchantValues(newMerchant, request);
-        return mapToCreateAccountResponse(newMerchant);
+
+        Merchant savedMerchant = merchantRepository.save(newMerchant);
+        return mapToCreateAccountResponse(savedMerchant);
     }
 
     @Override
@@ -109,9 +112,9 @@ public class MerchantServiceImpl implements MerchantService {
     private void setMerchantValues(Merchant merchant, CreateAccountRequest request) {
         Store store = merchant.getStore();
         if (store == null) {
-            store = new Store();
-            store.setMerchant(merchant);
+            store = new Store(merchant, request.storeName());
             merchant.setStore(store);
+            store.setMerchant(merchant);
         }
 
         if (request.storeName() != null) {

@@ -41,41 +41,23 @@ public class RateLimiting extends AbstractGatewayFilterFactory<Object> {
             return rateLimiterService
                     .tryConsume(identity, policy)
                     .flatMap(allowed -> {
-                        var headers = exchange.getRequest().getHeaders();
-
-                        headers.set(
-                                "X-RateLimit-Limit",
-                                String.valueOf(policy.capacity())
-                        );
-
-                        if(allowed) {
+                        var headers = exchange.getResponse().getHeaders();
+                        headers.set("X-RateLimit-Limit", String.valueOf(policy.capacity()));
+                        if (allowed) {
                             return chain.filter(exchange);
                         }
-
-                        headers.set(
-                                "Retry-After",
-                                String.valueOf(
-                                        Math.max(1,
-                                                (long) Math.ceil(
-                                                        (double) policy.refillPeriod().toMillis() / policy.refillTokens() / 1_000)
-                                )
-                            )
-                        );
-
-                        exchange.getResponse().setStatusCode(
-                                HttpStatus.TOO_MANY_REQUESTS
-                        );
-
+                        long retryAfterSeconds = Math.max(1L, (long) Math.ceil(
+                                (double) policy.refillPeriod().toMillis() / policy.refillTokens() / 1_000.0
+                        ));
+                        headers.set("Retry-After", String.valueOf(retryAfterSeconds));
+                        exchange.getResponse().setStatusCode(HttpStatus.TOO_MANY_REQUESTS);
                         return exchange.getResponse().setComplete();
                     })
                     .onErrorResume(error -> {
-
-                        exchange.getResponse().setStatusCode(
-                                HttpStatus.SERVICE_UNAVAILABLE
-                        );
-
+                        exchange.getResponse().setStatusCode(HttpStatus.SERVICE_UNAVAILABLE);
                         return exchange.getResponse().setComplete();
                     });
+
         };
     }
 

@@ -1,11 +1,16 @@
 #!/bin/bash
 set -euo pipefail
-[ -e .env ] && { echo ".env already exists, refusing to overwrite"; exit 1; }
+if [ -e .env ]; then
+  echo ".env already exists, refusing to overwrite"
+  exit 1
+fi
 cp .env.example .env
 for v in POSTGRES_PASSWORD USER_DB_PASSWORD MERCHANT_DB_PASSWORD \
          AUTH_DB_PASSWORD REDIS_PASSWORD; do
-  sed -i '' "s|^$v=.*|$v=$(openssl rand -base64 32 | tr -d '=+/')|" .env
+  SECRET=$(openssl rand -base64 32 | tr -d '=+/\n')
+  sed "s|^${v}=.*|${v}=${SECRET}|" .env > .env.tmp && mv .env.tmp .env
 done
-sed -i '' "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 64 | tr -d '=+/\n')|" .env
+JWT_SECRET=$(openssl rand -base64 64 | tr -d '=+/\n')
+sed "s|^JWT_SECRET=.*|JWT_SECRET=${JWT_SECRET}|" .env > .env.tmp && mv .env.tmp .env
 chmod 600 .env
 echo "Generated .env (permissions 600)"

@@ -11,7 +11,7 @@ import java.util.UUID;
 public interface SalesService {
     SalesResponse createSales(UUID clientId, @Valid CreateSalesRequest request);
     List<SalesResponse> getSalesByClientId(UUID clientId);
-    SalesResponse getSalesById(Long salesId);
+    SalesResponse getSalesById(UUID clientId, Long salesId);
     SalesResponse updateSales(UUID clientId, Long salesId, @Valid CreateSalesRequest request);
     DeleteSalesResponse deleteSales(UUID clientId, Long salesId);
 }

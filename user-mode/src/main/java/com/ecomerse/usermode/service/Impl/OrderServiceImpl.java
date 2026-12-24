@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -65,6 +67,10 @@ public class OrderServiceImpl implements OrderService {
 
         order.recalculateValue();
         orderRepository.save(order);
+
+        cart.getCartItems().clear();
+        cart.setTotalValue(BigDecimal.ZERO);
+        cart.setUpdatedAt(Instant.now());
 
         return new CreateOrderResponse("Order created Successfully", order.getOrder_id(), order.getStatus(), order.getValue(), order.getCreatedAt());
     }

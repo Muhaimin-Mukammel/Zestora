@@ -51,7 +51,7 @@ public class StoreServiceImpl implements StoreService {
         Merchant merchant = merchantRepository.findByClientId(clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
 
-        if(merchant.getStore() != null) {
+        if(merchant.getStore() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Store not found");
         }
 
@@ -74,7 +74,7 @@ public class StoreServiceImpl implements StoreService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
 
         Store store = merchant.getStore();
-        if(merchant.getStore() != null) {
+        if(merchant.getStore() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant dose not have a store");
         }
 
@@ -91,7 +91,7 @@ public class StoreServiceImpl implements StoreService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
 
         Store store = merchant.getStore();
-        if(merchant.getStore() != null) {
+        if(merchant.getStore() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant dose not have a store");
         }
 

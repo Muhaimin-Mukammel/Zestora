@@ -27,7 +27,7 @@ public record GetCartResponse(
             BigDecimal productTotalPrice
     ) {
         public CartItemResponse {
-            productTotalPrice = unitPrice().multiply(BigDecimal.valueOf(quantity()));
+            productTotalPrice = unitPrice.multiply(BigDecimal.valueOf(quantity()));
         }
     }
 }

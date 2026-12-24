@@ -1,5 +1,6 @@
 package com.ecomerse.merchantmode.service.Impl;
 
+import com.ecomerse.merchantmode.dto.inventorydto.AdjustStockRequest;
 import com.ecomerse.merchantmode.dto.inventorydto.DeleteInventoryResponse;
 import com.ecomerse.merchantmode.dto.inventorydto.InventoryResponse;
 import com.ecomerse.merchantmode.dto.inventorydto.UpdateStockRequest;
@@ -147,11 +148,28 @@ class InventoryServiceImplTest {
         when(inventoryRepository.save(any(Inventory.class))).thenAnswer(inv -> inv.getArgument(0));
 
         InventoryResponse response = inventoryService.updateStock(
-                clientId, productId, "MerchantName", new UpdateStockRequest(30, null));
+                clientId, productId, "MerchantName", new AdjustStockRequest(-10));
 
-        assertEquals(130, response.onHand());
+        assertEquals(90, response.onHand());
         assertEquals("MerchantName", response.lastModifiedBy());
         verify(inventoryRepository).save(inventory);
+    }
+
+    @Test
+    @DisplayName("Should throw 409 when stock would drop below reserved")
+    void updateStock_belowReserved_shouldThrow409() {
+        inventory.reserve(95);
+        when(merchantRepository.findByClientId(clientId)).thenReturn(Optional.of(merchant));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(inventoryRepository.findByProductProductId(productId)).thenReturn(Optional.of(inventory));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> inventoryService.updateStock(
+                        clientId, productId, "MerchantName", new AdjustStockRequest(-10)));
+
+        assertEquals(HttpStatus.CONFLICT, ex.getStatusCode());
+        assertEquals(100, inventory.getOnHand());
+        verify(inventoryRepository, never()).save(any());
     }
 
     @Test
@@ -166,7 +184,7 @@ class InventoryServiceImplTest {
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> inventoryService.updateStock(
-                        clientId, productId, "MerchantName", new UpdateStockRequest(10, 0)));
+                        clientId, productId, "MerchantName", new AdjustStockRequest(10)));
 
         assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
         assertTrue(ex.getReason().contains("You do not own this product"));
@@ -177,10 +195,11 @@ class InventoryServiceImplTest {
     void deleteInventory_success() {
         when(merchantRepository.findByClientId(clientId)).thenReturn(Optional.of(merchant));
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(inventoryRepository.findByProductProductId(productId)).thenReturn(Optional.of(inventory));
 
         DeleteInventoryResponse response = inventoryService.deleteInventory(clientId, productId);
 
         assertTrue(response.message().contains("Successfully deleted"));
-        verify(inventoryRepository).deleteById(productId);
+        verify(inventoryRepository).deleteById(inventory.getInventoryId());
     }
 }

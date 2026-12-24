@@ -12,7 +12,6 @@ import java.util.UUID;
 @Table(name = "stockReservation")
 public class StockReservation {
     @Id
-    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID reservationId;
 
     @Column(name = "productId", nullable = false)

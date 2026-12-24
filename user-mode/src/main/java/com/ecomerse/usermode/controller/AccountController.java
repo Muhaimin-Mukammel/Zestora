@@ -30,7 +30,7 @@ public class AccountController {
                                                                                @AuthenticationPrincipal Jwt jwt){
         UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         String email = jwt.getClaimAsString("email");
-        String name = jwt.getClaimAsString("name");
+        String name = jwt.getClaimAsString("username");
 
         CreateOrUpdateAccountResponse response = accountService.createOrUpdate(request, clientId, email, name);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);

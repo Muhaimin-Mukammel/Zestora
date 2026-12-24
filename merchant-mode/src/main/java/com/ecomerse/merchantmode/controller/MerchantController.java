@@ -29,7 +29,7 @@ public class MerchantController {
                                                                @Valid @RequestBody CreateAccountRequest request){
         UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         String email = jwt.getClaimAsString("email");
-        String name = jwt.getClaimAsString("name");
+        String name = jwt.getClaimAsString("username");
         CreateAccountResponse response = merchantService.createAccount(clientId, name, email, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -52,7 +52,7 @@ public class MerchantController {
 
         UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
         String email = jwt.getClaimAsString("email");
-        String name = jwt.getClaimAsString("name");
+        String name = jwt.getClaimAsString("username");
 
         return ResponseEntity.ok(merchantService.updateAccount(clientId, name, email, request));
     }

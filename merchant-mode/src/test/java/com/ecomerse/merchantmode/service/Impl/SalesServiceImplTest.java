@@ -163,9 +163,9 @@ class SalesServiceImplTest {
     @Test
     @DisplayName("Should return sales by id")
     void getSalesById_success() {
-        when(salesRepository.findById(salesId)).thenReturn(Optional.of(sales));
+        when(salesRepository.findBySalesIdAndStoreMerchantClientId(salesId, clientId)).thenReturn(Optional.of(sales));
 
-        SalesResponse response = salesService.getSalesById(salesId);
+        SalesResponse response = salesService.getSalesById(clientId, salesId);
 
         assertEquals(storeId, response.publicStoreId());
     }
@@ -173,10 +173,10 @@ class SalesServiceImplTest {
     @Test
     @DisplayName("Should throw 404 when sales not found by id")
     void getSalesById_notFound_shouldThrow404() {
-        when(salesRepository.findById(salesId)).thenReturn(Optional.empty());
+        when(salesRepository.findBySalesIdAndStoreMerchantClientId(salesId, clientId)).thenReturn(Optional.empty());
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                () -> salesService.getSalesById(salesId));
+                () -> salesService.getSalesById(clientId, salesId));
 
         assertEquals(HttpStatus.NOT_FOUND, ex.getStatusCode());
         assertTrue(ex.getReason().contains("Sales not found"));

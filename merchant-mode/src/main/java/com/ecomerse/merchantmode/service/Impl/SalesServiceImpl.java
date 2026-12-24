@@ -12,6 +12,7 @@ import com.ecomerse.merchantmode.repository.SalesRepository;
 import com.ecomerse.merchantmode.service.SalesService;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -30,6 +31,7 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
+    @Transactional
     public SalesResponse createSales(UUID clientId, CreateSalesRequest request) {
         Merchant merchant = merchantRepository.findByClientId(clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
@@ -48,6 +50,7 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<SalesResponse> getSalesByClientId(UUID clientId) {
         Merchant merchant = merchantRepository.findByClientId(clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
@@ -61,13 +64,15 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
-    public SalesResponse getSalesById(Long salesId) {
-        Sales sales = salesRepository.findById(salesId)
+    @Transactional(readOnly = true)
+    public SalesResponse getSalesById(UUID clientId, Long salesId) {
+        Sales sales = salesRepository.findBySalesIdAndStoreMerchantClientId(salesId, clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Sales not found"));
         return mapToResponse(sales);
     }
 
     @Override
+    @Transactional()
     public SalesResponse updateSales(UUID clientId, Long salesId, CreateSalesRequest request) {
         Merchant merchant = merchantRepository.findByClientId(clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
@@ -86,6 +91,7 @@ public class SalesServiceImpl implements SalesService {
     }
 
     @Override
+    @Transactional()
     public DeleteSalesResponse deleteSales(UUID clientId, Long salesId) {
         Merchant merchant = merchantRepository.findByClientId(clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));

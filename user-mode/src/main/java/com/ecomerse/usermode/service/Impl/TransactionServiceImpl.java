@@ -47,8 +47,13 @@ public class TransactionServiceImpl implements TransactionService {
         if(!order.getUser_id().equals(user_id)){
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Order dose not belong to the user");
         }
-        if(order.getOrderPaymentStatus() != OrderPaymentStatus.PENDING_PAYMENT){
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order status is not PENDING_PAYMENT");
+        OrderPaymentStatus paymentStatus = order.getOrderPaymentStatus();
+        boolean payable = paymentStatus == OrderPaymentStatus.PENDING_PAYMENT
+                || paymentStatus == OrderPaymentStatus.PAYMENT_FAILED
+                || paymentStatus == OrderPaymentStatus.PAYMENT_CANCELED;
+
+        if (!payable) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Order cannot be paid");
         }
 
         boolean hasPending = transactionRepository.existsByOrderIdAndStatus(order_id, TransactionStatus.PENDING);
@@ -56,6 +61,8 @@ public class TransactionServiceImpl implements TransactionService {
         if(hasPending){
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A pending transaction for this order is already in progress");
         }
+
+        order.setOrderPaymentStatus(OrderPaymentStatus.PENDING_PAYMENT);
 
         Transaction transaction = new Transaction(order.getOrder_id(), order.getValue(), transactionMethod);
         transactionRepository.save(transaction);
@@ -81,6 +88,11 @@ public class TransactionServiceImpl implements TransactionService {
 
         if(order.getOrderPaymentStatus() != OrderPaymentStatus.PENDING_PAYMENT){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only PENDING_PAYMENT can be completed");
+        }
+
+        if (transaction.getStatus() != TransactionStatus.PENDING) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Only PENDING transactions can be completed");
         }
 
         boolean success = random.nextInt(100) < 85;

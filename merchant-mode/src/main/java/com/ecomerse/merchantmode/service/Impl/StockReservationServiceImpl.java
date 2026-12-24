@@ -11,6 +11,8 @@ import com.ecomerse.merchantmode.service.StockReservationService;
 import com.ecomerse.merchantmode.status.ReservationStatus;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.scheduling.annotation.EnableScheduling;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
@@ -18,10 +20,12 @@ import org.springframework.web.server.ResponseStatusException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
 @Service
+@EnableScheduling
 public class StockReservationServiceImpl implements StockReservationService {
 
     private static final Duration EXPIRATION_TIME = Duration.ofMinutes(20);
@@ -45,15 +49,16 @@ public class StockReservationServiceImpl implements StockReservationService {
         if(quantity == null || quantity <= 0 ){
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Quantity should be greater than 0");
         }
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
         int attempt = 0;
         while (true) {
             try{
                 return transactionTemplate.execute(status -> {
+                    Product product = productRepository.findById(productId)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
                     Inventory inventory = inventoryRepository.findByProductProductId(productId)
-                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "Inventory not found"));
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory not found"));
 
                     inventory.reserve(quantity);
                     inventoryRepository.save(inventory);
@@ -84,13 +89,15 @@ public class StockReservationServiceImpl implements StockReservationService {
     }
 
     @Override
-    public void confirm(UUID reservationId, UUID orderId) {
+    public void confirm(UUID reservationId, UUID orderId, UUID clientId) {
         int attempt = 0;
         while(true) {
             try {
                 transactionTemplate.executeWithoutResult(status -> {
                     StockReservation reservation = stockReservationRepository.findById(reservationId)
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Reservation not found"));
+
+                    validateReservation(reservation, clientId);
 
                     if(reservation.getReservationStatus() != ReservationStatus.ACTIVE){
                         throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Reservation is not active.");
@@ -122,13 +129,15 @@ public class StockReservationServiceImpl implements StockReservationService {
     }
 
     @Override
-    public void release(UUID reservationId) {
+    public void release(UUID reservationId, UUID clientId) {
         int attempt = 0;
         while (true){
             try{
                 transactionTemplate.executeWithoutResult(status -> {
                     StockReservation reservation = stockReservationRepository.findById(reservationId)
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Reservation not found"));
+
+                    validateReservation(reservation, clientId);
 
                     if(reservation.getReservationStatus() != ReservationStatus.ACTIVE){
                         throw new ResponseStatusException(HttpStatus.NOT_ACCEPTABLE, "Reservation is not active.");
@@ -157,6 +166,7 @@ public class StockReservationServiceImpl implements StockReservationService {
     }
 
     @Override
+    @Scheduled(fixedDelay = 60_000)
     public void expireOldReservations() {
         List<StockReservation> expiredReservations = stockReservationRepository.findByReservationStatusAndExpiredAtBefore(ReservationStatus.ACTIVE, Instant.now());
         for (StockReservation reservation : expiredReservations) {
@@ -207,9 +217,15 @@ public class StockReservationServiceImpl implements StockReservationService {
                 reservation.getProductId(),
                 reservation.getQuantity(),
                 reservation.getReservationStatus(),
-                reservation.getCreatedAt(),
-                reservation.getExpiredAt()
+                reservation.getExpiredAt(),
+                reservation.getCreatedAt()
         );
+    }
+
+    private void validateReservation(StockReservation reservation, UUID clientId) {
+        if(reservation == null || clientId == null || !Objects.equals(reservation.getClientId(), clientId)){
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Reservation is not registered by client of clientId : " + clientId);
+        }
     }
 
     private void waitSleep() {

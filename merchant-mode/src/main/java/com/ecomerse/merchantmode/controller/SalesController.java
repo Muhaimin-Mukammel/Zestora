@@ -42,8 +42,9 @@ public class SalesController {
     }
 
     @GetMapping("/{salesId}")
-    public ResponseEntity<SalesResponse> getSalesById(@PathVariable Long salesId) {
-        SalesResponse response = salesService.getSalesById(salesId);
+    public ResponseEntity<SalesResponse> getSalesById(@PathVariable Long salesId, @AuthenticationPrincipal Jwt jwt) {
+        UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        SalesResponse response = salesService.getSalesById(clientId, salesId);
         return ResponseEntity.ok(response);
     }
 

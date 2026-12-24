@@ -4,9 +4,10 @@ import com.ecomerse.merchantmode.entity.Sales;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface SalesRepository extends JpaRepository<Sales, Long> {
     List<Sales> findByStorePublicStoreId(UUID publicStoreId);
-
+    Optional<Sales> findBySalesIdAndStoreMerchantClientId(Long salesId, UUID clientId);
 }

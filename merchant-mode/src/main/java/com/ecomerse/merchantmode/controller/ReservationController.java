@@ -43,14 +43,16 @@ public class ReservationController {
     }
 
     @PostMapping("/confirm")
-    public ResponseEntity<Void> confirm(@Valid @RequestBody ConfirmReservationRequest request) {
-        reservationService.confirm(request.reservationId(), request.orderId());
+    public ResponseEntity<Void> confirm(@Valid @RequestBody ConfirmReservationRequest request, @AuthenticationPrincipal Jwt jwt) {
+        UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        reservationService.confirm(request.reservationId(), request.orderId(), clientId);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/release")
-    public ResponseEntity<Void> release(@Valid @RequestBody ReleaseReservationRequest request) {
-        reservationService.release(request.reservationId());
+    public ResponseEntity<Void> release(@Valid @RequestBody ReleaseReservationRequest request, @AuthenticationPrincipal Jwt jwt) {
+        UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
+        reservationService.release(request.reservationId(), clientId);
         return ResponseEntity.ok().build();
     }
 }

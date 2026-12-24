@@ -1,6 +1,9 @@
 package com.ecomerse.usermode.service.Impl;
 
-import com.ecomerse.usermode.dto.transactiondto.*;
+import com.ecomerse.usermode.dto.transactiondto.CancelTransactionResponse;
+import com.ecomerse.usermode.dto.transactiondto.CompleteTransactionResponse;
+import com.ecomerse.usermode.dto.transactiondto.GetTransactionResponse;
+import com.ecomerse.usermode.dto.transactiondto.InitiateTransactionResponse;
 import com.ecomerse.usermode.entity.Order;
 import com.ecomerse.usermode.entity.Transaction;
 import com.ecomerse.usermode.entity.UserAccount;
@@ -141,7 +144,22 @@ class TransactionServiceImplTest {
                 () -> transactionService.initiateTransaction(clientId, orderId, TransactionMethod.BKASH));
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.getStatusCode());
-        assertTrue(ex.getReason().equals("Order status is not PENDING_PAYMENT"));
+        assertEquals("Order cannot be paid", ex.getReason());
+    }
+
+    @Test
+    @DisplayName("Should allow retry after a failed or cancelled payment")
+    void initiateTransaction_retry_shouldSucceed() {
+        order.setOrderPaymentStatus(OrderPaymentStatus.PAYMENT_CANCELED);
+
+        when(accountRepository.findByClientId(clientId)).thenReturn(Optional.of(userAccount));
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+        when(transactionRepository.existsByOrderIdAndStatus(orderId, TransactionStatus.PENDING)).thenReturn(false);
+
+        transactionService.initiateTransaction(clientId, orderId, TransactionMethod.BKASH);
+
+        assertEquals(OrderPaymentStatus.PENDING_PAYMENT, order.getOrderPaymentStatus());
+        verify(transactionRepository).save(any(Transaction.class));
     }
 
     @Test

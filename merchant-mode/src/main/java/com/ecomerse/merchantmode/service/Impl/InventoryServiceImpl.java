@@ -1,5 +1,6 @@
 package com.ecomerse.merchantmode.service.Impl;
 
+import com.ecomerse.merchantmode.dto.inventorydto.AdjustStockRequest;
 import com.ecomerse.merchantmode.dto.inventorydto.DeleteInventoryResponse;
 import com.ecomerse.merchantmode.dto.inventorydto.InventoryResponse;
 import com.ecomerse.merchantmode.dto.inventorydto.UpdateStockRequest;
@@ -73,20 +74,29 @@ public class InventoryServiceImpl implements InventoryService {
 
     @Override
     @Transactional
-    public InventoryResponse updateStock(UUID clientId, UUID productId, String merchantName, UpdateStockRequest request) {
+    public InventoryResponse updateStock(UUID clientId, UUID productId,
+                                         String merchantName, AdjustStockRequest request) {
         Merchant merchant = merchantRepository.findByClientId(clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
-        if (!product.getStore().getPublicStoreId().equals(merchant.getStore().getPublicStoreId())) {
+        if (merchant.getStore() == null
+                || !product.getStore().getPublicStoreId().equals(merchant.getStore().getPublicStoreId())) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this product");
         }
 
         Inventory inventory = inventoryRepository.findByProductProductId(productId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory for this product not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory not found"));
 
-        inventory.restock(request.onHand());
+        try {
+            inventory.adjust(request.change());
+        } catch (IllegalArgumentException e) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage());
+        } catch (IllegalStateException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage());
+        }
+
         inventory.setLastModifiedBy(merchantName);
         inventoryRepository.save(inventory);
         return mapToResponse(inventory);
@@ -104,7 +114,10 @@ public class InventoryServiceImpl implements InventoryService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You do not own this product");
         }
 
-        inventoryRepository.deleteById(productId);
+        Inventory inventory = inventoryRepository.findByProductProductId(productId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory for this product not found"));
+
+        inventoryRepository.deleteById(inventory.getInventoryId());
         return new DeleteInventoryResponse("Successfully deleted inventory");
     }
 

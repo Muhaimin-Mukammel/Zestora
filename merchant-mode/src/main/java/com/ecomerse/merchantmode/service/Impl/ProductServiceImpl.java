@@ -19,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 @Service
@@ -46,10 +47,6 @@ public class ProductServiceImpl implements ProductService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant dose not have an active store");
         }
 
-        if(!validateMerchant(merchant, store)){
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Merchant dose not own the store");
-        }
-
         Product product = new Product(store, request.productName(), request.productPrice(), request.description());
         product.setLastModifiedBy(merchantName);
         product.setCreatedAt(Instant.now());
@@ -73,10 +70,6 @@ public class ProductServiceImpl implements ProductService {
         Merchant merchant = merchantRepository.findByClientId(clientId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Merchant not found"));
 
-        if(!validateMerchant(merchant, merchant.getStore())){
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Merchant dose not own the store");
-        }
-
         List<Product> products = productRepository.findByStorePublicStoreId(merchant.getStore().getPublicStoreId());
 
         return products.stream().map(this::mapToResponse).toList();
@@ -87,6 +80,7 @@ public class ProductServiceImpl implements ProductService {
     public ProductResponse getProductById(UUID productId) {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
+
         return mapToResponse(product);
     }
 
@@ -99,9 +93,7 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
-        if(!validateMerchant(merchant, merchant.getStore())){
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Merchant dose not own the store");
-        }
+        verifyProductOwnership(merchant, product);
 
         if (request.productName() != null) product.setProductName(request.productName());
         if (request.productPrice() != null) product.setProductPrice(request.productPrice());
@@ -124,12 +116,22 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Product not found"));
 
-        if(!product.getStore().getPublicStoreId().equals(merchant.getStore().getPublicStoreId())){
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Merchant dose not own this product");
-        }
-
+        verifyProductOwnership(merchant, product);
+        inventoryRepository.findByProductProductId(productId)
+                .ifPresent(inventoryRepository::delete);
         productRepository.delete(product);
         return new DeleteProductResponse("Product has been deleted");
+    }
+
+    private void verifyProductOwnership(Merchant merchant, Product product) {
+        Store merchantStore = merchant.getStore();
+        Store productStore = product.getStore();
+
+        if (merchantStore == null
+                || productStore == null
+                || !Objects.equals(merchantStore.getPublicStoreId(), productStore.getPublicStoreId())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Merchant does not own this product");
+        }
     }
 
     private ProductResponse mapToResponse(Product product) {
@@ -143,13 +145,5 @@ public class ProductServiceImpl implements ProductService {
                 product.getUpdatedAt(),
                 product.getLastModifiedBy()
         );
-    }
-
-    private boolean validateMerchant(Merchant merchant, Store store) {
-        if(!merchant.getStore().getPublicStoreId().equals(store.getPublicStoreId())){
-            return false;
-        }
-
-        return true;
     }
 }

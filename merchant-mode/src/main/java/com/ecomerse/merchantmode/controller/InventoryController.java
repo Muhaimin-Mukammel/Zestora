@@ -1,5 +1,6 @@
 package com.ecomerse.merchantmode.controller;
 
+import com.ecomerse.merchantmode.dto.inventorydto.AdjustStockRequest;
 import com.ecomerse.merchantmode.dto.inventorydto.DeleteInventoryResponse;
 import com.ecomerse.merchantmode.dto.inventorydto.InventoryResponse;
 import com.ecomerse.merchantmode.dto.inventorydto.UpdateStockRequest;
@@ -31,7 +32,7 @@ public class InventoryController {
             @Valid @RequestBody UpdateStockRequest request) {
 
         UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        String merchantName = jwt.getClaimAsString("name");
+        String merchantName = jwt.getClaimAsString("username");
         InventoryResponse response = inventoryService.createInventory(clientId, productId, merchantName, request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -42,7 +43,7 @@ public class InventoryController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/product/{inventoryId}")
+    @GetMapping("/{inventoryId}")
     public ResponseEntity<InventoryResponse> getInventoryById(@PathVariable UUID inventoryId) {
         InventoryResponse response = inventoryService.getInventoryById(inventoryId);
         return ResponseEntity.ok(response);
@@ -52,10 +53,10 @@ public class InventoryController {
     public ResponseEntity<InventoryResponse> updateStock(
             @AuthenticationPrincipal Jwt jwt,
             @PathVariable UUID productId,
-            @Valid @RequestBody UpdateStockRequest request) {
+            @Valid @RequestBody AdjustStockRequest request) {
 
         UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        String merchantName = jwt.getClaimAsString("name");
+        String merchantName = jwt.getClaimAsString("username");
         InventoryResponse response = inventoryService.updateStock(clientId, productId, merchantName, request);
         return ResponseEntity.ok(response);
     }

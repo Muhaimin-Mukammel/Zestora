@@ -57,6 +57,21 @@ public class Inventory {
         this.onHand += quantity;
     }
 
+    public void setStock(int newOnHand) {
+        if (newOnHand < reserved) {
+            throw new IllegalStateException("Stock cannot go below the reserved quantity");
+        }
+        this.onHand = newOnHand;
+    }
+
+    public void adjust(int change) {
+        int newOnHand = Math.addExact(this.onHand, change);
+        if (newOnHand < this.reserved) {
+            throw new IllegalStateException("Stock cannot go below the reserved quantity");
+        }
+        this.onHand = newOnHand;
+    }
+
     public void reserve(int quantity) {
         if (quantity <= 0) throw new IllegalArgumentException("Reserve quantity must be positive");
         if (getAvailable() < quantity) {

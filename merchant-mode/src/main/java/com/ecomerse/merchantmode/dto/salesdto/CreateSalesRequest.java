@@ -1,5 +1,7 @@
 package com.ecomerse.merchantmode.dto.salesdto;
 
+import jakarta.validation.constraints.Positive;
+
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
@@ -13,7 +15,7 @@ public record CreateSalesRequest(
     public record SalesItemRequest(
             UUID productId,
             String productName,
-            Integer quantitySold,
-            BigDecimal totalPrice
+            @Positive Integer quantitySold,
+            @Positive BigDecimal totalPrice
     ) {}
 }

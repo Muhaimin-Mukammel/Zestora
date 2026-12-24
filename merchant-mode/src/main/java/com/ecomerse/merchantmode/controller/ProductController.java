@@ -32,7 +32,7 @@ public class ProductController {
             @Valid @RequestBody CreateProductRequest request) {
 
         UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        String merchantName = jwt.getClaimAsString("name");
+        String merchantName = jwt.getClaimAsString("username");
         ProductResponse response = productService.createProduct(clientId, merchantName, request);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(response);
@@ -58,7 +58,7 @@ public class ProductController {
             @Valid @RequestBody UpdateProductRequest request) {
 
         UUID clientId = UUID.fromString(Objects.requireNonNull(jwt.getSubject()));
-        String merchantName = jwt.getClaimAsString("name");
+        String merchantName = jwt.getClaimAsString("username");
         ProductResponse response = productService.updateProduct(clientId, productId, merchantName, request);
         return ResponseEntity.ok(response);
     }

@@ -18,16 +18,16 @@ public class Merchant {
     @Column(name = "clientId", nullable = false)
     private UUID clientId;
 
-    @Column(name = "merchantName")
+    @Column(name = "merchantName",  nullable = false)
     private String merchantName;
 
     @Column(name = "isActive")
     private boolean isActive;
 
-    @Column(name = "merchantPhone")
+    @Column(name = "merchantPhone", nullable = false)
     private String merchantPhone;
 
-    @Column(name = "merchantEmail")
+    @Column(name = "merchantEmail",  nullable = false)
     private String merchantEmail;
 
     @CreationTimestamp

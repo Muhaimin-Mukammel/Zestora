@@ -211,7 +211,7 @@ class StockReservationServiceImplTest {
         givenReservation(reservation);
         givenInventory();
 
-        service.confirm(reservation.getReservationId(), orderId);
+        service.confirm(reservation.getReservationId(), orderId, clientId);
 
         verify(inventory).confirmReservation(3);
         verify(inventoryRepository).save(inventory);
@@ -225,7 +225,7 @@ class StockReservationServiceImplTest {
     void confirm_reservationNotFound_shouldThrow400() {
         when(stockReservationRepository.findById(reservationId)).thenReturn(Optional.empty());
 
-        assertStatus(HttpStatus.BAD_REQUEST, () -> service.confirm(reservationId, orderId));
+        assertStatus(HttpStatus.BAD_REQUEST, () -> service.confirm(reservationId, orderId, clientId));
         verifyNoInteractions(inventoryRepository);
     }
 
@@ -236,7 +236,7 @@ class StockReservationServiceImplTest {
         reservation.setReservationStatus(ReservationStatus.RELEASED);
         givenReservation(reservation);
 
-        assertStatus(HttpStatus.NOT_FOUND, () -> service.confirm(reservation.getReservationId(), orderId));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.confirm(reservation.getReservationId(), orderId, clientId));
         verifyNoInteractions(inventoryRepository);
     }
 
@@ -246,7 +246,7 @@ class StockReservationServiceImplTest {
         StockReservation reservation = expiredReservation(3);
         givenReservation(reservation);
 
-        assertStatus(HttpStatus.NOT_ACCEPTABLE, () -> service.confirm(reservation.getReservationId(), orderId));
+        assertStatus(HttpStatus.NOT_ACCEPTABLE, () -> service.confirm(reservation.getReservationId(), orderId, clientId));
         assertEquals(ReservationStatus.ACTIVE, reservation.getReservationStatus());
         verifyNoInteractions(inventoryRepository);
     }
@@ -258,7 +258,7 @@ class StockReservationServiceImplTest {
         givenReservation(reservation);
         when(inventoryRepository.findByProductProductId(productId)).thenReturn(Optional.empty());
 
-        assertStatus(HttpStatus.NOT_FOUND, () -> service.confirm(reservation.getReservationId(), orderId));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.confirm(reservation.getReservationId(), orderId, clientId));
         verify(stockReservationRepository, never()).save(any());
     }
 
@@ -270,7 +270,7 @@ class StockReservationServiceImplTest {
         givenInventory();
         doThrow(new IllegalStateException("Cannot confirm")).when(inventory).confirmReservation(3);
 
-        assertStatus(HttpStatus.CONFLICT, () -> service.confirm(reservation.getReservationId(), orderId));
+        assertStatus(HttpStatus.CONFLICT, () -> service.confirm(reservation.getReservationId(), orderId,  clientId));
         assertEquals(ReservationStatus.ACTIVE, reservation.getReservationStatus());
         verify(stockReservationRepository, never()).save(any());
     }
@@ -283,7 +283,7 @@ class StockReservationServiceImplTest {
         givenInventory();
         when(inventoryRepository.save(inventory)).thenThrow(lockFailure()).thenReturn(inventory);
 
-        service.confirm(reservation.getReservationId(), orderId);
+        service.confirm(reservation.getReservationId(), orderId, clientId);
 
         assertEquals(ReservationStatus.CONFIRMED, reservation.getReservationStatus());
         verify(stockReservationRepository, times(2)).findById(reservation.getReservationId());
@@ -297,7 +297,7 @@ class StockReservationServiceImplTest {
         givenInventory();
         when(inventoryRepository.save(inventory)).thenThrow(lockFailure());
 
-        assertStatus(HttpStatus.CONFLICT, () -> service.confirm(reservation.getReservationId(), orderId));
+        assertStatus(HttpStatus.CONFLICT, () -> service.confirm(reservation.getReservationId(), orderId,  clientId));
         verify(stockReservationRepository, times(3)).findById(reservation.getReservationId());
         verify(stockReservationRepository, never()).save(any());
     }
@@ -309,7 +309,7 @@ class StockReservationServiceImplTest {
         givenReservation(reservation);
         givenInventory();
 
-        service.release(reservation.getReservationId());
+        service.release(reservation.getReservationId(), clientId);
 
         verify(inventory).releaseReservation(2);
         verify(inventoryRepository).save(inventory);
@@ -322,7 +322,7 @@ class StockReservationServiceImplTest {
     void release_reservationNotFound_shouldThrow404() {
         when(stockReservationRepository.findById(reservationId)).thenReturn(Optional.empty());
 
-        assertStatus(HttpStatus.NOT_FOUND, () -> service.release(reservationId));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.release(reservationId, clientId));
         verifyNoInteractions(inventoryRepository);
     }
 
@@ -333,7 +333,7 @@ class StockReservationServiceImplTest {
         reservation.setReservationStatus(ReservationStatus.CONFIRMED);
         givenReservation(reservation);
 
-        assertStatus(HttpStatus.NOT_ACCEPTABLE, () -> service.release(reservation.getReservationId()));
+        assertStatus(HttpStatus.NOT_ACCEPTABLE, () -> service.release(reservation.getReservationId(),  clientId));
         verifyNoInteractions(inventoryRepository);
     }
 
@@ -344,7 +344,7 @@ class StockReservationServiceImplTest {
         givenReservation(reservation);
         when(inventoryRepository.findByProductProductId(productId)).thenReturn(Optional.empty());
 
-        assertStatus(HttpStatus.NOT_FOUND, () -> service.release(reservation.getReservationId()));
+        assertStatus(HttpStatus.NOT_FOUND, () -> service.release(reservation.getReservationId(), clientId));
         verify(stockReservationRepository, never()).save(any());
     }
 
@@ -356,7 +356,7 @@ class StockReservationServiceImplTest {
         givenInventory();
         doThrow(new IllegalStateException("Cannot release")).when(inventory).releaseReservation(2);
 
-        assertStatus(HttpStatus.CONFLICT, () -> service.release(reservation.getReservationId()));
+        assertStatus(HttpStatus.CONFLICT, () -> service.release(reservation.getReservationId(), clientId));
         assertEquals(ReservationStatus.ACTIVE, reservation.getReservationStatus());
         verify(stockReservationRepository, never()).save(any());
     }
@@ -369,7 +369,7 @@ class StockReservationServiceImplTest {
         givenInventory();
         when(inventoryRepository.save(inventory)).thenThrow(lockFailure()).thenReturn(inventory);
 
-        service.release(reservation.getReservationId());
+        service.release(reservation.getReservationId(), clientId);
 
         assertEquals(ReservationStatus.RELEASED, reservation.getReservationStatus());
         verify(stockReservationRepository, times(2)).findById(reservation.getReservationId());
@@ -383,7 +383,7 @@ class StockReservationServiceImplTest {
         givenInventory();
         when(inventoryRepository.save(inventory)).thenThrow(lockFailure());
 
-        assertStatus(HttpStatus.CONFLICT, () -> service.release(reservation.getReservationId()));
+        assertStatus(HttpStatus.CONFLICT, () -> service.release(reservation.getReservationId(),  clientId));
         verify(stockReservationRepository, times(3)).findById(reservation.getReservationId());
         verify(stockReservationRepository, never()).save(any());
     }
