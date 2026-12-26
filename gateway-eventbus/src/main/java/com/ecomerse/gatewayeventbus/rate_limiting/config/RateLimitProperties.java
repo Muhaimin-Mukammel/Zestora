@@ -20,6 +20,8 @@ import java.util.List;
 @ConfigurationProperties(prefix = "zestora.rate-limit")
 public class RateLimitProperties {
     private boolean enabled = true;
+    private boolean trustForwardedHeaders = false;
+    private int trustedProxyHops = 1;
     private String keyPrefix = "zestora:rate-limit:";
     private Duration timeout = Duration.ofMinutes(10);
     private DefaultPolicy defaultPolicy = new DefaultPolicy();
@@ -27,7 +29,7 @@ public class RateLimitProperties {
 
     @Getter
     @Setter
-    public class DefaultPolicy {
+    public static class DefaultPolicy {
         private long capacity = 20;
         private long refillTokens = 20;
         private Duration refillPeriod = Duration.ofMinutes(1);
@@ -35,7 +37,7 @@ public class RateLimitProperties {
 
     @Getter
     @Setter
-    public class Policy {
+    public static class Policy {
         private String id;
         private String path;
         private String method = "*";

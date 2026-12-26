@@ -63,23 +63,18 @@ public class RateLimiterService {
                 tokens = tokens - 1
                 allowed = 1
             end
-
-            redis.call(
-                'HSET',
-                KEYS[1],
-                'tokens',
-                tostring(tokens),
-                'last_refill',
-                tostring(last_refill)
-            )
+            
+            redis.call('HSET', KEYS[1],
+                'tokens', tostring(tokens),
+                'last_refill', tostring(last_refill))
 
             redis.call('PEXPIRE', KEYS[1], timeout)
 
-            return allowed
+            return {allowed, tostring(tokens)}
             """;
     private final ReactiveStringRedisTemplate redisTemplate;
     private final RateLimitProperties rateLimitProperties;
-    private final DefaultRedisScript<Long> redisScript;
+    private final DefaultRedisScript<List> redisScript;
 
     public RateLimiterService(ReactiveStringRedisTemplate redisTemplate, RateLimitProperties rateLimitProperties) {
         this.redisTemplate = redisTemplate;
@@ -87,14 +82,15 @@ public class RateLimiterService {
 
         this.redisScript = new DefaultRedisScript<>();
         this.redisScript.setScriptText(TOKEN_BUCKET_SCRIPT);
-        this.redisScript.setResultType(Long.class);
+        this.redisScript.setResultType(List.class);
     }
 
-    public Mono<Boolean> tryConsume(String identity, ResolvedRateLimitPolicy rateLimitPolicy) {
+    public Mono<RateLimitDecision> tryConsume(String identity, ResolvedRateLimitPolicy rateLimitPolicy) {
         String key = buildKey(rateLimitPolicy, identity);
-        
+
         long refillPeriodsMillis = rateLimitPolicy.refillPeriod().toMillis();
-        long fullRefillMillis = (long) Math.ceil((double) (rateLimitPolicy.capacity() / rateLimitPolicy.refillTokens()) * refillPeriodsMillis);
+        long refillCycles = (long) Math.ceil((double) rateLimitPolicy.capacity() / rateLimitPolicy.refillTokens());
+        long fullRefillMillis = refillCycles * refillPeriodsMillis;
         long timeoutMillis = Math.max(rateLimitProperties.getTimeout().toMillis(), fullRefillMillis + 1_000);
 
         return redisTemplate.execute(redisScript,
@@ -104,8 +100,15 @@ public class RateLimiterService {
                 String.valueOf(refillPeriodsMillis),
                 String.valueOf(timeoutMillis))
                 .next()
-                .map(result -> result != null && result == 1L)
-                .defaultIfEmpty(false);
+                .map(result -> {
+                    if (result == null || result.size() < 2) {
+                        return RateLimitDecision.denied(0.0);
+                    }
+                    boolean allowed = ((Number) result.get(0)).longValue() == 1L;
+                    double tokens = Double.parseDouble(String.valueOf(result.get(1)));
+                    return new RateLimitDecision(allowed, tokens);
+                })
+                .defaultIfEmpty(RateLimitDecision.denied(0.0));
     }
 
     private String buildKey(ResolvedRateLimitPolicy rateLimitPolicy, String identity) {

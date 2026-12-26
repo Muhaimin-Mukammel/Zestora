@@ -10,23 +10,21 @@ import org.springframework.web.util.pattern.PathPatternParser;
 
 import java.time.Duration;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Component
 public class RateLimitPolicyResolver {
 
     private final RateLimitProperties properties;
-
     private final Cache<String, ResolvedRateLimitPolicy> policyCache;
-
     private final List<CompiledPolicy> policies;
-
     private final ResolvedRateLimitPolicy defaultPolicy;
 
     public RateLimitPolicyResolver(RateLimitProperties properties) {
 
         this.properties = properties;
-
         this.policyCache = Caffeine.newBuilder()
                 .maximumSize(10_000)
                 .expireAfterAccess(Duration.ofMinutes(10))
@@ -63,53 +61,58 @@ public class RateLimitPolicyResolver {
         validatePolicies();
     }
 
-    public ResolvedRateLimitPolicy resolve(
-            String method,
-            String path
-    ) {
+    public ResolvedRateLimitPolicy resolve(String method, String path) {
+        String cacheKey = method + " " + path;
+        return policyCache.get(cacheKey, key -> findPolicy(method, path));
+    }
 
-        String cacheKey = method + ":" + path;
+    private ResolvedRateLimitPolicy findPolicy(String method, String path) {
+        PathContainer container = PathContainer.parsePath(path);
 
-        return policyCache.get(cacheKey, key ->
-                policies.stream()
-                        .filter(policy ->
-                                policy.method().equals("*")
-                                        || policy.method().equalsIgnoreCase(method)
-                        )
-                        .filter(policy ->
-                                policy.pattern().matches(
-                                        PathContainer.parsePath(path)
-                                )
-                        )
-                        .map(CompiledPolicy::policy)
-                        .findFirst()
-                        .orElse(defaultPolicy)
-        );
+        for (CompiledPolicy compiled : policies) {
+            boolean methodMatches = compiled.method().equals("*")
+                    || compiled.method().equalsIgnoreCase(method);
+
+            if (methodMatches && compiled.pattern().matches(container)) {
+                return compiled.policy();
+            }
+        }
+        return defaultPolicy;
     }
 
     private void validatePolicies() {
-
         if (defaultPolicy.capacity() <= 0
                 || defaultPolicy.refillTokens() <= 0
+                || defaultPolicy.refillTokens() > defaultPolicy.capacity()
+                || defaultPolicy.refillPeriod() == null
                 || defaultPolicy.refillPeriod().isZero()
                 || defaultPolicy.refillPeriod().isNegative()) {
-            throw new IllegalStateException("Invalid default rate-limit policy");
+            throw new IllegalStateException(String.format(
+                    "Invalid default rate-limit policy: capacity=%d, refillTokens=%d, refillPeriod=%s",
+                    defaultPolicy.capacity(), defaultPolicy.refillTokens(), defaultPolicy.refillPeriod()
+            ));
         }
 
+        Set<String> ids = new HashSet<>();
         for (CompiledPolicy policy : policies) {
-
             ResolvedRateLimitPolicy resolved = policy.policy();
 
             if (policy.id() == null || policy.id().isBlank()
                     || resolved.capacity() <= 0
                     || resolved.refillTokens() <= 0
+                    || resolved.refillTokens() > resolved.capacity()
                     || resolved.refillPeriod() == null
                     || resolved.refillPeriod().isZero()
                     || resolved.refillPeriod().isNegative()) {
 
-                throw new IllegalStateException(
-                        "Invalid rate-limit policy: " + policy.id()
-                );
+                throw new IllegalStateException(String.format(
+                        "Invalid rate-limit policy '%s': capacity=%d, refillTokens=%d, refillPeriod=%s",
+                        policy.id(), resolved.capacity(), resolved.refillTokens(), resolved.refillPeriod()
+                ));
+            }
+
+            if (!ids.add(policy.id())) {
+                throw new IllegalStateException("Duplicate rate-limit policy id: " + policy.id());
             }
         }
     }
